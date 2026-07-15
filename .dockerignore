@@ -1,0 +1,9 @@
+.git
+.env
+bin
+tmp
+*.out
+server
+frontend/node_modules
+frontend/dist
+frontend/.env

@@ -1,0 +1,174 @@
+@startuml
+
+title QUIZLY — ER-диаграмма базы данных
+
+left to right direction
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+package "Identity" {
+  entity "users" as users {
+    * id : UUID <<PK>>
+    --
+    * email : TEXT <<UQ>>
+    * password_hash : TEXT
+    * name : TEXT
+    * role : TEXT
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+  }
+}
+
+package "Quiz content" {
+  entity "quizzes" as quizzes {
+    * id : UUID <<PK>>
+    --
+    * organizer_id : UUID <<FK>>
+    * title : TEXT
+    o description : TEXT
+    * status : TEXT
+    * default_time_limit_seconds : INT
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+  }
+
+  entity "categories" as categories {
+    * id : UUID <<PK>>
+    --
+    * name : TEXT <<UQ>>
+    * created_at : TIMESTAMP
+  }
+
+  entity "quiz_categories" as quiz_categories {
+    * quiz_id : UUID <<PK, FK>>
+    * category_id : UUID <<PK, FK>>
+  }
+
+  entity "questions" as questions {
+    * id : UUID <<PK>>
+    --
+    * quiz_id : UUID <<FK>>
+    o category_id : UUID <<FK>>
+    * text : TEXT
+    o image_url : TEXT
+    * type : TEXT
+    o time_limit_seconds : INT
+    * position : INT
+    * points : INT
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+    --
+    UQ (quiz_id, position)
+  }
+
+  entity "answer_options" as answer_options {
+    * id : UUID <<PK>>
+    --
+    * question_id : UUID <<FK>>
+    * text : TEXT
+    * is_correct : BOOLEAN
+    * position : INT
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+    --
+    UQ (question_id, position)
+  }
+}
+
+package "Live quiz" {
+  entity "rooms" as rooms {
+    * id : UUID <<PK>>
+    --
+    * quiz_id : UUID <<FK>>
+    * organizer_id : UUID <<FK>>
+    * code : TEXT <<UQ>>
+    * status : TEXT
+    o current_question_id : UUID <<FK>>
+    o started_at : TIMESTAMP
+    o finished_at : TIMESTAMP
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+  }
+
+  entity "room_players" as room_players {
+    * id : UUID <<PK>>
+    --
+    * room_id : UUID <<FK>>
+    * user_id : UUID <<FK>>
+    * display_name : TEXT
+    * joined_at : TIMESTAMP
+    --
+    UQ (room_id, user_id)
+  }
+
+  entity "question_sessions" as question_sessions {
+    * id : UUID <<PK>>
+    --
+    * room_id : UUID <<FK>>
+    * question_id : UUID <<FK>>
+    * status : TEXT
+    * started_at : TIMESTAMP
+    o ended_at : TIMESTAMP
+    * created_at : TIMESTAMP
+  }
+}
+
+package "Answers and scoring" {
+  entity "participant_answers" as participant_answers {
+    * id : UUID <<PK>>
+    --
+    * room_id : UUID <<FK>>
+    * question_session_id : UUID <<FK>>
+    * question_id : UUID <<FK>>
+    * user_id : UUID <<FK>>
+    * is_correct : BOOLEAN
+    * points_awarded : INT
+    * answered_at : TIMESTAMP
+    --
+    UQ (question_session_id, user_id)
+  }
+
+  entity "participant_answer_options" as participant_answer_options {
+    * participant_answer_id : UUID <<PK, FK>>
+    * answer_option_id : UUID <<PK, FK>>
+  }
+
+  entity "scores" as scores {
+    * id : UUID <<PK>>
+    --
+    * room_id : UUID <<FK>>
+    * user_id : UUID <<FK>>
+    * points : INT
+    * updated_at : TIMESTAMP
+    --
+    UQ (room_id, user_id)
+  }
+}
+
+users ||--o{ quizzes
+users ||--o{ rooms
+users ||--o{ room_players
+users ||--o{ participant_answers
+users ||--o{ scores
+
+quizzes ||--o{ quiz_categories
+categories ||--o{ quiz_categories
+quizzes ||--o{ questions
+categories |o--o{ questions
+questions ||--o{ answer_options
+
+quizzes ||--o{ rooms
+questions |o--o{ rooms
+rooms ||--o{ room_players
+rooms ||--o{ question_sessions
+questions ||--o{ question_sessions
+
+rooms ||--o{ participant_answers
+question_sessions ||--o{ participant_answers
+questions ||--o{ participant_answers
+participant_answers ||--o{ participant_answer_options
+answer_options ||--o{ participant_answer_options
+rooms ||--o{ scores
+
+@enduml
